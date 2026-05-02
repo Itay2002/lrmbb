@@ -1,12 +1,12 @@
-# Agentic Basketball AI Tool Implementation Plan
+# Live Game Advantage AI Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build an agentic basketball AI tool that helps Little Rock head coach Travis Ford and his staff optimize player performance while accelerating his transition into a new program.
+**Goal:** Build a low-complexity agentic basketball AI tool that gives Coach Travis Ford and his staff rapid in-game suggestions for substitutions, matchups, and play selection using live stats, opponent scouting, and a running leaderboard of what is working.
 
-**Architecture:** The product should act as a staff-facing AI performance command center. It combines player data, practice notes, film tags, roster context, and coaching priorities into agent workflows that produce actionable recommendations for development, lineups, scouting, and staff communication.
+**Architecture:** The product should act as a live game decision cockpit, not a generic analytics dashboard. It uses cached team/player/opponent data, a manually controllable live stat feed, preloaded scouting reports, and possession-level play tags to produce fast, clear, coach-safe recommendations during games or practice simulations.
 
-**Tech Stack:** Planning-stage SDD. Recommended implementation stack: Next.js dashboard, TypeScript, Python analytics services, PostgreSQL, vector search for notes and film metadata, LLM-powered agents, role-based auth, and integrations for stat/video/wearable data when available.
+**Tech Stack:** Planning-stage SDD. Recommended implementation stack: Next.js dashboard, TypeScript, Python analytics services, PostgreSQL or SQLite for the POC, local JSON seed data for cached recent games, LLM-powered scouting/report agents, deterministic rules for live game recommendations, and optional ESPN/stat-provider ingestion only as a background sync path.
 
 ---
 
@@ -24,42 +24,213 @@ Sources:
 
 ## 2. Product Thesis
 
-The best version of this product is a transition accelerator for a new head coach.
+The more original version of this product is not another postgame analytics dashboard. It is a live game advantage system that helps a staff make faster, clearer decisions while the game is moving.
 
-Instead of only showing stats, the system should answer practical staff questions:
+During a game, the staff does not have time for complex AI explanations. The tool should answer urgent questions in seconds:
 
-- Who needs immediate development attention?
-- Which players are trending up or down?
-- What does each player need from the staff this week?
-- What lineup combinations fit Coach Ford's style?
-- Where are toughness, discipline, conditioning, and execution breaking down?
-- What should assistants focus on before the next practice, meeting, or game?
+- Which substitution gives us the best advantage right now?
+- Which opponent matchup should we attack?
+- Which of our preloaded plays has worked best tonight?
+- Which play has stopped working and should be avoided?
+- Which lineup is creating the best possession quality?
+- Which player is being underused relative to his strengths?
+- What is the simplest next action the staff can trust?
 
-The AI should behave like an organized basketball operations analyst that never replaces the coach. Its job is to surface patterns, prepare staff decisions, and make the coaching staff faster.
+The AI should behave like a calm bench analyst. It should not chatter, over-explain, or pretend it knows more than the staff. It should surface a short recommendation, the evidence behind it, and one clear reason.
+
+The core creative hook:
+
+```text
+Live Game Advantage: a bench-side AI that tracks what is actually working possession by possession, ranks your most successful plays and matchups in real time, and turns scouting into quick in-game decisions.
+```
 
 ## 3. Primary Users
 
 **Head Coach**
 
-Needs a fast, honest picture of roster strengths, weaknesses, culture signals, development priorities, and staff execution.
+Needs rapid, assertive, low-noise recommendations that support instinct without creating confusion.
 
 **Assistant Coaches**
 
-Need player-specific assignments, drill recommendations, film clips, scouting notes, and weekly development plans.
+Need live matchup notes, play effectiveness, player-specific reminders, and scouting cues they can communicate immediately.
 
 **Director of Basketball Operations / Analyst**
 
-Needs a single place to manage data, reports, staff tasks, and trend summaries.
+Needs a controlled way to load opponent scouting, cached stats, recent games, pregame assumptions, and manually verified game events.
 
 **Strength and Performance Staff**
 
-Need readiness, workload, fatigue, injury-risk signals, and conditioning recommendations.
+Need simple workload and fatigue context that can influence substitution recommendations without slowing the bench.
 
 ## 4. Core Agent Workflows
 
-### 4.1 Roster Transition Agent
+### 4.1 Live Game Decision Agent
 
-Purpose: Help a new head coach learn the team quickly.
+Purpose: Produce rapid in-game recommendations based on live stats, lineups, player strengths, opponent scouting, and possession outcomes.
+
+Inputs:
+- Score, clock, half, timeout context
+- Current Little Rock lineup
+- Current opponent lineup when available
+- Player fouls and fatigue estimate
+- Live box score
+- Possession tags
+- Play call history
+- Scouting report
+- Coach-adjusted team tendencies
+
+Outputs:
+- One primary recommendation
+- One backup option
+- Evidence line
+- Confidence level
+- "Act now" or "watch one more possession" urgency
+
+Example prompt:
+
+```text
+Game state: 8:42 left, down 5, opponent is scoring through high ball screen. Our current lineup has two guards in foul trouble. Recommend the next substitution, matchup adjustment, or play emphasis in 12 words or fewer, then give one reason.
+```
+
+Example output:
+
+```text
+Recommendation: Sub in Guard B and attack their backup 4 in drag screen.
+Reason: Their backup 4 has allowed three paint touches in five possessions.
+Confidence: Medium
+Urgency: Act now
+```
+
+### 4.2 Play Leaderboard Agent
+
+Purpose: Track which preloaded plays are working or failing during a game.
+
+Inputs:
+- Playbook entries loaded before the game
+- Manual play call entry before or after each possession
+- Possession result
+- Shot quality
+- Turnover result
+- Foul drawn
+- Matchup attacked
+- Lineup on floor
+
+Outputs:
+- Best plays tonight
+- Worst plays tonight
+- Best plays by lineup
+- Best plays by opponent coverage
+- Plays to revisit in next timeout
+- Plays to avoid unless conditions change
+
+Important design rule: the tool cannot magically know the play unless the staff enters it or the system receives a reliable tag. For the POC, a bench analyst enters the play from a small list before the possession or immediately after the possession.
+
+Example leaderboard:
+
+```text
+Best Live Plays
+1. Horns Twist: 1.42 points per possession, 2 fouls drawn
+2. Spain PnR: 1.18 points per possession, best with Guard A + Big C
+3. Empty Corner Get: 1.05 points per possession, clean looks but no fouls
+
+Avoid Right Now
+1. Floppy Weak: 0.32 points per possession, two turnovers
+2. Post Duck-In: 0.50 points per possession, opponent is digging hard from corner
+```
+
+### 4.3 Scouting-to-Game Agent
+
+Purpose: Convert opponent scouting into simple in-game cues.
+
+Inputs:
+- Opponent name
+- Cached opponent recent games
+- Opponent roster and player tendencies
+- Manual scouting notes
+- Known coverages
+- Weak defenders
+- Foul-prone players
+- Rebounding weaknesses
+- Transition tendencies
+
+Outputs:
+- Pregame scouting report
+- Attack list
+- Avoid list
+- Live matchup alerts
+- Timeout talking points
+- Opponent adjustment warnings
+
+POC constraint: if an opponent API is unavailable, the system should still work using a stored scouting file. ESPN or another provider can refresh data before the game, but the live tool should not depend on a fragile external feed.
+
+Example scouting output:
+
+```text
+Opponent Attack List
+- Attack backup 4 in space; slow lateral recovery.
+- Force left-hand drives from starting 2.
+- Crash weak side when their stretch 5 contests above the break.
+- Use early drag screens after misses; transition defense is slow to match.
+```
+
+### 4.4 Substitution and Matchup Agent
+
+Purpose: Recommend substitutions and matchup targets with minimal bench complexity.
+
+Inputs:
+- Current lineup
+- Player specialties
+- Fouls
+- Fatigue estimate
+- Game flow
+- Opponent lineup
+- Matchup success
+- Coach-defined priorities
+
+Outputs:
+- Recommended substitution
+- Player to attack
+- Player to protect
+- Matchup change
+- Reason in one sentence
+
+Substitution recommendations should be constrained by staff-defined rules:
+- Do not recommend a player with four fouls unless marked available.
+- Do not recommend a player above the fatigue threshold unless emergency mode is on.
+- Prefer player strengths over abstract model output.
+- Prefer clear roles: shooter, rim pressure, defensive stopper, rebounder, ball security, switchability.
+
+Example:
+
+```text
+Substitution: Bring in Wing D for Guard A.
+Why: Need switchable size; Guard A has 3 fouls and opponent is hunting him.
+Next action: Run Spain PnR with Wing D spacing weak corner.
+```
+
+### 4.5 Practice Simulation Agent
+
+Purpose: Test the live decision tool in practice before trusting it in games.
+
+Inputs:
+- Mock game state
+- Practice scrimmage lineups
+- Manual play calls
+- Scrimmage possession outcomes
+- Coach-adjusted parameters
+
+Outputs:
+- Simulated live recommendations
+- Play leaderboard
+- Substitution suggestions
+- Staff feedback log
+- Recommendation accuracy review
+
+This is the safest POC path. The staff can run a controlled mock game, enter plays manually, and test whether the tool makes fast, useful recommendations without risking a real game.
+
+### 4.6 Roster Transition Agent
+
+Purpose: Help a new head coach learn the team quickly, but now focused on live-game usability.
 
 Inputs:
 - Player bios
@@ -68,50 +239,22 @@ Inputs:
 - Previous season stats
 - Staff observations
 - Player meeting notes
+- Player specialty tags
 
 Outputs:
 - Player transition profiles
 - Coach-facing roster brief
 - Trust and readiness flags
 - Suggested first 30-day staff priorities
+- Live-game role tags
 
 Example prompt:
 
 ```text
-Create a 30-day transition brief for Coach Ford. Identify which players need role clarity, which need confidence-building, which need accountability, and which can anchor the team's style immediately.
+Create a live-game role brief for Coach Ford. For each player, identify his fastest usable strength, substitution risk, best matchup type, and one thing the bench should remember under pressure.
 ```
 
-### 4.2 Player Performance Agent
-
-Purpose: Turn player data into development plans.
-
-Inputs:
-- Box score stats
-- Advanced stats
-- Practice grading
-- Film tags
-- Strength and conditioning metrics
-- Coach notes
-
-Outputs:
-- Weekly player development plan
-- Skill priorities
-- Practice drill suggestions
-- Film review focus
-- Risk alerts for fatigue, confidence, or role confusion
-
-Example output:
-
-```text
-Player: Guard A
-Current issue: Turnovers against pressure and late-clock shot quality.
-This week's focus: Pressure decision-making, two-foot paint stops, weak-side reads.
-Recommended drills: 4-on-4 disadvantage, trap release reads, late-clock advantage creation.
-Film clips: possessions tagged turnover-pressure, late-clock, missed weak-side read.
-Coach note: Keep feedback direct but confidence-forward. Player responds well to specific correction.
-```
-
-### 4.3 Lineup and Style Fit Agent
+### 4.7 Lineup and Style Fit Agent
 
 Purpose: Help the staff evaluate combinations that match the desired identity.
 
@@ -129,10 +272,11 @@ Outputs:
 - Style-fit explanation
 - Rotation questions for staff discussion
 - Practice scrimmage group suggestions
+- Live lineup advantage score
 
 The tool should not simply say "play these five." It should explain tradeoffs: shooting, toughness, defense, rebounding, pace, ball security, and player development.
 
-### 4.4 Practice Optimization Agent
+### 4.8 Practice Optimization Agent
 
 Purpose: Connect player needs to daily practice design.
 
@@ -160,7 +304,7 @@ Block 3: Turnover-to-transition sprint recovery.
 Evaluation: Track first-hit box outs, guard rebounding, and communication on cross-matches.
 ```
 
-### 4.5 Staff Alignment Agent
+### 4.9 Staff Alignment Agent
 
 Purpose: Help a new staff stay coordinated.
 
@@ -182,24 +326,28 @@ This workflow is especially important for a new head coach because early staff a
 
 ## 5. MVP Scope
 
-Build the first version around decisions the staff needs every week.
+Build the first version around decisions the staff needs during a live game or practice simulation.
 
 MVP features:
-- Player profile pages
-- Manual upload/import for stats and notes
-- Coach/staff notes with tagging
-- Weekly player development report
-- Practice planning assistant
-- Roster transition dashboard
-- Staff task summary
-- Exportable PDF or markdown reports
+- Mock game mode with controllable clock, score, lineups, fouls, and possession outcomes
+- Manual play call entry from a preloaded playbook
+- Live play leaderboard for best and worst plays
+- Recommended substitutions based on player roles, fouls, fatigue, and matchup context
+- Favorable matchup alerts
+- Opponent scouting report loaded before the game
+- Cached recent-game data so the POC works without live ESPN dependency
+- Coach-adjustable parameters for team tendencies and player strengths
+- One-screen bench cockpit with large, low-noise recommendation cards
 
 Defer:
 - Fully automated video clipping
 - Wearable integrations
 - Predictive injury modeling
 - Recruiting portal integrations
-- Real-time bench recommendations
+- Fully automated opponent live feed
+- Fully automated play recognition from video
+- Real recruiting/drafting workflows
+- Complex multi-page analytics views during live game mode
 
 ## 6. Data Model
 
@@ -258,41 +406,201 @@ AgentRecommendation
 - confidence_level
 - reviewed_by
 - accepted_status
+
+Game
+- id
+- opponent_id
+- date
+- source
+- is_mock
+- status
+
+GameState
+- game_id
+- clock
+- period
+- little_rock_score
+- opponent_score
+- possession_team
+- current_lineup_ids
+- opponent_lineup_ids
+- timeout_context
+
+Play
+- id
+- name
+- category
+- primary_action
+- preferred_personnel
+- notes
+
+Possession
+- id
+- game_id
+- period
+- clock
+- lineup_ids
+- opponent_lineup_ids
+- play_id
+- matchup_target
+- result
+- points
+- shot_quality
+- turnover
+- foul_drawn
+
+ScoutingReport
+- id
+- opponent_id
+- generated_at
+- source_games
+- attack_list
+- avoid_list
+- personnel_notes
+- coverage_notes
+
+PlayerRoleParameter
+- player_id
+- role_tags
+- strengths
+- weaknesses
+- fatigue_limit
+- foul_risk_rule
+- coach_priority_weight
 ```
 
 ## 7. User Experience
 
-The first screen should be a coach dashboard, not a landing page.
+The first screen should be a live bench cockpit, not a landing page or traditional dashboard.
 
 Recommended dashboard sections:
-- Today: practice focus, staff tasks, urgent player flags
-- Roster Pulse: player trend cards
-- Development Priorities: top five player needs this week
-- Lineup Questions: combinations worth testing
-- Staff Brief: meeting agenda and follow-ups
+- Next Best Action: one recommendation, one reason, one urgency label
+- Play Leaderboard: top three working plays, bottom three failing plays
+- Matchup Edge: player or matchup to attack
+- Substitution Cue: suggested sub and reason
+- Live Context: score, clock, fouls, lineup, timeout state
+- Scouting Reminder: one opponent-specific cue relevant to the current lineup
+
+Critical UX rule: in-game decisions must be rapid, quick, assertive, and clear. If the tool creates confusion, it is failing. During live mode, no recommendation should require scrolling, deep reading, or interpreting dense charts.
 
 Tone should be direct, coach-friendly, and practical. Avoid academic analytics language unless the user asks for it.
 
-## 8. Event Pitch Narrative
+## 8. POC Architecture: Mock First, Cached Second, Live API Third
+
+The POC should not depend on ESPN or any external API during the demo. External data is useful, but live dependency is fragile. The system should be designed in three layers:
+
+### Layer 1: Mock Game Engine
+
+This is the core demo.
+
+The user controls:
+- Score
+- Clock
+- Period
+- Current lineup
+- Opponent lineup
+- Fouls
+- Play call
+- Possession result
+- Matchup target
+
+The system responds:
+- Updates play leaderboard
+- Updates lineup effectiveness
+- Updates matchup advantage
+- Updates substitution recommendation
+- Updates next best action
+
+This proves the product idea even with no outside data.
+
+### Layer 2: Cached Recent Games
+
+Before the event or practice, the system loads stored data:
+- Recent Little Rock games
+- Recent opponent games
+- Player box scores
+- Team tendencies
+- Opponent personnel notes
+- Manual scouting notes
+
+This can come from static JSON, CSV, or database seed data. If ESPN works, it can refresh the cache. If ESPN breaks, the demo still works.
+
+### Layer 3: Optional Live Feed
+
+Live stat APIs should be treated as a bonus enhancement, not the foundation. If a live feed exists, it can update score, fouls, substitutions, and box score stats. Manual correction must always override the feed.
+
+POC rule:
+
+```text
+No external API call should be required after the mock game starts.
+```
+
+## 9. Recommendation Logic
+
+The live recommendation system should use deterministic scoring first and AI explanation second.
+
+This is important because live games require trust. The staff should not wonder whether a model hallucinated a substitution. The rules should be inspectable.
+
+Example scoring inputs:
+- Play points per possession tonight
+- Play turnover rate tonight
+- Play foul-drawn rate tonight
+- Current lineup net result
+- Player foul risk
+- Player fatigue estimate
+- Opponent weak defender on floor
+- Scouting report attack priority
+- Coach-defined player strength tags
+- Clock and score context
+
+Example recommendation scoring:
+
+```text
+recommendation_score =
+  play_success_weight
+  + matchup_edge_weight
+  + player_strength_fit
+  + scouting_alignment
+  - foul_risk
+  - fatigue_risk
+  - turnover_risk
+```
+
+The AI layer should convert the result into bench language:
+
+```text
+Run Horns Twist with Guard A and Big C. It is your best play tonight and attacks their slowest big.
+```
+
+Do not ask the AI to invent strategy from scratch during live play. Ask it to explain and compress the recommendation produced by the rules engine.
+
+## 10. Event Pitch Narrative
 
 Use this framing at the event:
 
 ```text
 Coach Ford is not just taking over a team. He is taking over a transition: new relationships, new standards, new player roles, and a new competitive identity.
 
-Our tool gives him and his staff an AI-powered basketball operations assistant that turns scattered information into weekly action. It learns the roster, summarizes player development needs, recommends practice priorities, supports lineup conversations, and keeps the staff aligned.
+Our tool gives him and his staff a live game advantage system. It takes the scouting report, the roster's strengths, and what is happening possession by possession, then turns that into quick bench-side recommendations: who to sub, who to attack, which plays are working, and which options to stop using.
 
-The goal is not to replace coaching judgment. The goal is to give a new staff better signal, faster.
+The goal is not to replace coaching judgment. The goal is to give a new staff better signal, faster, at the exact moment decisions have to be made.
 ```
 
-## 9. Success Metrics
+Shorter pitch:
+
+```text
+Most basketball analytics tools tell you what happened after the game. This one helps the staff decide what to do during the game.
+```
+
+## 11. Success Metrics
 
 Product success:
-- Coach can understand the roster faster
-- Staff meetings become more organized
-- Player development plans become more specific
-- Practice plans connect directly to observed weaknesses
-- Recommendations are reviewed, accepted, or rejected by staff
+- Staff can get a recommendation in under five seconds
+- Play leaderboard updates after each possession
+- Mock game can run without any external API dependency
+- Coaches can tune player strengths and team tendencies before the game
+- Recommendations are short enough to be used during a timeout or live bench exchange
+- Staff can accept, reject, or ignore a suggestion for review later
 
 Basketball success proxies:
 - Improved player role clarity
@@ -300,8 +608,11 @@ Basketball success proxies:
 - Better staff follow-through
 - More consistent development documentation
 - Improved lineup evaluation process
+- Faster recognition of favorable matchups
+- Fewer wasted possessions on plays that are not working
+- Better use of player strengths in specific game states
 
-## 10. Risks and Guardrails
+## 12. Risks and Guardrails
 
 **Risk: AI overclaims certainty.**
 
@@ -323,19 +634,37 @@ Guardrail: Start with manual uploads and simple note capture, then automate only
 
 Guardrail: Tie recommendations to Little Rock's roster, Ford's transition goals, and weekly staff priorities.
 
-## 11. Implementation Tasks
+**Risk: ESPN or another external stat feed breaks or lags.**
 
-### Task 1: Discovery and Data Inventory
+Guardrail: The POC must run from cached JSON or database seed data. External feeds are only refresh sources, not runtime dependencies.
+
+**Risk: Live mode becomes too complex.**
+
+Guardrail: Limit the bench cockpit to one primary recommendation, one backup, and a short evidence line. Move deeper analytics to postgame review.
+
+**Risk: The tool recommends impossible actions.**
+
+Guardrail: Staff-defined constraints must block unavailable players, foul-risk players, fatigue-risk players, and plays not in the active playbook.
+
+**Risk: Manual play tagging is too slow.**
+
+Guardrail: Use a small active play list, keyboard shortcuts, and practice-mode testing before any real-game use.
+
+## 13. Implementation Tasks
+
+### Task 1: Live Game Discovery and Decision Inventory
 
 **Files:**
 - Create: `docs/discovery/data-inventory.md`
 - Create: `docs/discovery/staff-workflows.md`
+- Create: `docs/discovery/live-decision-inventory.md`
 
 - [ ] Interview or simulate interviews with head coach, assistant coach, operations, and performance staff.
 - [ ] List available data sources: stats, film tags, notes, practice plans, player bios, injury/workload notes.
 - [ ] Identify which data is available now and which data requires future integration.
-- [ ] Document the top five weekly staff decisions the tool must support.
-- [ ] Commit with message: `docs: add basketball ai discovery notes`
+- [ ] Document the top five live-game decisions the tool must support: substitution, matchup, play call, timeout talking point, and defensive adjustment.
+- [ ] Define what information can realistically be entered during a game without slowing the staff.
+- [ ] Commit with message: `docs: add live basketball ai discovery notes`
 
 ### Task 2: Product Requirements Document
 
@@ -346,56 +675,77 @@ Guardrail: Tie recommendations to Little Rock's roster, Ford's transition goals,
 - [ ] Define user personas.
 - [ ] Define MVP features and explicitly deferred features.
 - [ ] Define acceptance criteria for each MVP feature.
-- [ ] Commit with message: `docs: define basketball ai product requirements`
+- [ ] Require the tool to work in mock game mode without network access.
+- [ ] Require every live recommendation to fit in one compact card.
+- [ ] Commit with message: `docs: define live game ai product requirements`
 
 ### Task 3: System Architecture
 
 **Files:**
 - Create: `docs/architecture/system-architecture.md`
 - Create: `docs/architecture/agent-workflows.md`
+- Create: `docs/architecture/data-reliability-strategy.md`
 
 - [ ] Define frontend, backend, database, agent, and integration boundaries.
 - [ ] Map each agent workflow to inputs, outputs, and review states.
 - [ ] Define how recommendations are stored and audited.
-- [ ] Commit with message: `docs: outline agentic basketball ai architecture`
+- [ ] Define cached-data strategy so ESPN or external provider lag does not break the POC.
+- [ ] Define manual override behavior for live stat corrections.
+- [ ] Commit with message: `docs: outline live game ai architecture`
 
 ### Task 4: UX Wireframe Plan
 
 **Files:**
-- Create: `docs/ux/dashboard-wireframe.md`
+- Create: `docs/ux/live-bench-cockpit-wireframe.md`
 - Create: `docs/ux/report-templates.md`
 
-- [ ] Define dashboard sections for head coach and staff users.
+- [ ] Define the live bench cockpit with one primary recommendation card.
 - [ ] Define player profile layout.
-- [ ] Define weekly report format.
-- [ ] Define practice plan assistant flow.
-- [ ] Commit with message: `docs: add basketball ai ux wireframe plan`
+- [ ] Define play leaderboard layout.
+- [ ] Define substitution and matchup alert layout.
+- [ ] Define practice mock-game flow.
+- [ ] Commit with message: `docs: add live game ai ux wireframe plan`
 
-### Task 5: Prototype Build
+### Task 5: Mock Game Prototype Build
 
 **Files:**
 - Create or modify after framework selection.
 
-- [ ] Build static dashboard with sample players.
-- [ ] Add sample player development report generation.
-- [ ] Add sample practice plan generation.
-- [ ] Add staff task summary.
+- [ ] Build mock game screen with score, clock, lineups, fouls, and possession controls.
+- [ ] Add manual play selection from a small playbook.
+- [ ] Add possession result entry.
+- [ ] Add live play leaderboard.
+- [ ] Add substitution recommendation card.
+- [ ] Add favorable matchup alert.
 - [ ] Run local verification.
-- [ ] Commit with message: `feat: build basketball ai prototype dashboard`
+- [ ] Commit with message: `feat: build live game ai mock prototype`
 
-### Task 6: Demo Script
+### Task 6: Scouting Report Loader
+
+**Files:**
+- Create: `docs/demo/sample-opponent-scouting-report.md`
+- Create: `data/sample/opponent-scouting.json`
+
+- [ ] Create a sample opponent scouting report.
+- [ ] Include personnel tendencies, attack list, avoid list, and coverage notes.
+- [ ] Connect scouting cues to live-game recommendation examples.
+- [ ] Commit with message: `feat: add sample opponent scouting data`
+
+### Task 7: Demo Script
 
 **Files:**
 - Create: `docs/demo/event-demo-script.md`
 
 - [ ] Write a three-minute event demo narrative.
 - [ ] Include the Ford transition framing.
-- [ ] Include one sample player profile.
-- [ ] Include one practice optimization example.
-- [ ] Include one staff alignment example.
-- [ ] Commit with message: `docs: add event demo script`
+- [ ] Include a mocked live game scenario.
+- [ ] Show the play leaderboard changing after possessions.
+- [ ] Show one substitution recommendation.
+- [ ] Show one favorable matchup alert from the scouting report.
+- [ ] Explain the cached-data fallback so the tool is not dependent on ESPN.
+- [ ] Commit with message: `docs: add live game ai demo script`
 
-## 12. Recommended First Demo Dataset
+## 14. Recommended First Demo Dataset
 
 Use a small fictional dataset unless real team data is explicitly approved.
 
@@ -407,27 +757,33 @@ Demo players:
 - Freshman shooter
 
 Demo scenarios:
-- New coach first 30 days
-- Week one practice priorities
-- Player role clarity meeting
-- Staff meeting agenda
-- Lineup experiment recommendation
+- Mock game against a fictional opponent
+- Pregame scouting report loaded into the tool
+- Five preloaded offensive plays
+- Eight to twelve sample possessions
+- One lineup gets exposed defensively
+- One opponent defender becomes the recommended attack target
+- One play rises to the top of the live leaderboard
+- One substitution changes the recommendation
 
-## 13. Open Questions
+## 15. Open Questions
 
 - What is the exact event format: pitch, hackathon, class presentation, meeting with athletics, or product demo?
 - Will real Little Rock roster/player data be available?
 - Is the intended deliverable a live prototype, slide deck, written proposal, or all three?
 - Should the tone be technical, athletics-focused, business-focused, or investor-style?
 - Are we optimizing for Coach Ford specifically, or building a reusable tool for college basketball programs generally?
+- Who would enter play calls during the game: assistant coach, manager, analyst, or automated data feed later?
+- Should the POC use a fictional opponent, a recent Little Rock opponent, or a generic college basketball opponent profile?
+- What is the minimum acceptable delay for a live recommendation: instant, under five seconds, or end of possession?
 
-## 14. Next Step
+## 16. Next Step
 
 Before implementation, choose the first deliverable:
 
-1. Event pitch deck
-2. Clickable prototype
+1. Mock live game prototype
+2. Event pitch deck
 3. Written proposal
 4. Full web app MVP
 
-Recommended choice: clickable prototype plus a short event pitch deck. This gives the audience something concrete to see while keeping the scope realistic.
+Recommended choice: mock live game prototype plus a short event pitch deck. This gives the audience something concrete and original: a simulated bench-side AI that makes rapid decisions from live stats, play outcomes, and scouting context.
